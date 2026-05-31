@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高炉渣余热回收模拟系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏭 高炉渣余热回收模拟系统</h1>
+            <p class="subtitle">实时模拟气固传热与相变过程</p>
+        </header>
+
+        <div class="main-content">
+            <div class="simulation-panel">
+                <div class="canvas-container">
+                    <canvas id="simulationCanvas" width="800" height="600"></canvas>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #ff4500"></span>
+                        <span>高温渣粒 (1400°C+)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #ffa500"></span>
+                        <span>中温渣粒 (800-1400°C)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #9acd32"></span>
+                        <span>低温渣粒 (200-800°C)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #4169e1"></span>
+                        <span>冷却完成 (&lt;200°C)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="control-section">
+                    <h2>⚙️ 参数控制</h2>
+                    
+                    <div class="control-group">
+                        <label for="slagTemp">渣温: <span id="slagTempValue">1500</span> °C</label>
+                        <input type="range" id="slagTemp" min="1300" max="1600" value="1500" step="10">
+                    </div>
+
+                    <div class="control-group">
+                        <label for="airVelocity">风速: <span id="airVelocityValue">5.0</span> m/s</label>
+                        <input type="range" id="airVelocity" min="1" max="15" value="5" step="0.5">
+                    </div>
+
+                    <div class="control-group">
+                        <label for="modelType">计算模型:</label>
+                        <select id="modelType" class="model-select">
+                            <option value="simple">简化模型（快速）</option>
+                            <option value="population" selected>粒群平衡模型（精确）</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showRadialGradient" checked>
+                            显示径向温度梯度
+                        </label>
+                    </div>
+
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-primary">▶ 开始模拟</button>
+                        <button id="pauseBtn" class="btn btn-secondary">⏸ 暂停</button>
+                        <button id="resetBtn" class="btn btn-warning">🔄 重置</button>
+                    </div>
+                </div>
+
+                <div class="data-section">
+                    <h2>📊 实时数据</h2>
+                    
+                    <div class="data-grid">
+                        <div class="data-card">
+                            <div class="data-label">渣粒温度</div>
+                            <div class="data-value" id="slagTempDisplay">1500.0</div>
+                            <div class="data-unit">°C</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">出口风温</div>
+                            <div class="data-value" id="airTempDisplay">25.0</div>
+                            <div class="data-unit">°C</div>
+                        </div>
+                        <div class="data-card highlight">
+                            <div class="data-label">玻璃体含量</div>
+                            <div class="data-value" id="glassContentDisplay">0.0</div>
+                            <div class="data-unit">%</div>
+                        </div>
+                        <div class="data-card highlight">
+                            <div class="data-label">余热回收效率</div>
+                            <div class="data-value" id="efficiencyDisplay">0.0</div>
+                            <div class="data-unit">%</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">回收能量</div>
+                            <div class="data-value" id="energyDisplay">0.00</div>
+                            <div class="data-unit">kJ</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">冷却速率</div>
+                            <div class="data-value" id="coolingRateDisplay">0.0</div>
+                            <div class="data-unit">°C/s</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">均匀性指数</div>
+                            <div class="data-value" id="uniformityDisplay">100</div>
+                            <div class="data-unit">%</div>
+                        </div>
+                        <div class="data-card">
+                            <div class="data-label">晶体生长时间</div>
+                            <div class="data-value" id="crystalTimeDisplay">0.0</div>
+                            <div class="data-unit">s</div>
+                        </div>
+                    </div>
+                    
+                    <div class="heat-balance-section" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #feca57;">🔥 热量核算</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8rem;">
+                            <div style="background: rgba(255,255,255,0.03); padding: 8px; border-radius: 5px;">
+                                <span style="color: #a0a0a0;">液相显热:</span>
+                                <span id="sensibleLiquidDisplay" style="color: #fff; float: right;">0 kJ</span>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.03); padding: 8px; border-radius: 5px;">
+                                <span style="color: #a0a0a0;">相变潜热:</span>
+                                <span id="latentHeatDisplay" style="color: #fff; float: right;">0 kJ</span>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.03); padding: 8px; border-radius: 5px;">
+                                <span style="color: #a0a0a0;">固相显热:</span>
+                                <span id="sensibleSolidDisplay" style="color: #fff; float: right;">0 kJ</span>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.03); padding: 8px; border-radius: 5px;">
+                                <span style="color: #a0a0a0;">总可用热量:</span>
+                                <span id="totalHeatDisplay" style="color: #feca57; float: right; font-weight: bold;">0 kJ</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="viz-section" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #48dbfb;">📊 渣粒温度分布</h3>
+                        <div id="tempDistribution" class="temp-distribution">
+                            <div class="temp-bar">
+                                <span class="temp-label">&lt; 400°C</span>
+                                <div class="bar-container"><div class="bar-fill" style="width: 0%; background: #4169e1;"></div></div>
+                                <span class="bar-value">0%</span>
+                            </div>
+                            <div class="temp-bar">
+                                <span class="temp-label">400-800°C</span>
+                                <div class="bar-container"><div class="bar-fill" style="width: 0%; background: #9acd32;"></div></div>
+                                <span class="bar-value">0%</span>
+                            </div>
+                            <div class="temp-bar">
+                                <span class="temp-label">800-1200°C</span>
+                                <div class="bar-container"><div class="bar-fill" style="width: 0%; background: #ffa500;"></div></div>
+                                <span class="bar-value">0%</span>
+                            </div>
+                            <div class="temp-bar">
+                                <span class="temp-label">1200-1400°C</span>
+                                <div class="bar-container"><div class="bar-fill" style="width: 0%; background: #ff6600;"></div></div>
+                                <span class="bar-value">0%</span>
+                            </div>
+                            <div class="temp-bar">
+                                <span class="temp-label">&gt; 1400°C</span>
+                                <div class="bar-container"><div class="bar-fill" style="width: 0%; background: #ff4500;"></div></div>
+                                <span class="bar-value">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="phase-anim-section" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #ff9ff3;">✨ 玻璃化相变进程</h3>
+                        <div id="phaseAnimation" class="phase-animation">
+                            <div class="phase-track">
+                                <div class="phase-marker" style="left: 0%;">
+                                    <div class="phase-dot liquid"></div>
+                                    <span>液态</span>
+                                </div>
+                                <div class="phase-marker" style="left: 33%;">
+                                    <div class="phase-dot mushy"></div>
+                                    <span>凝固</span>
+                                </div>
+                                <div class="phase-marker" style="left: 66%;">
+                                    <div class="phase-dot crystal"></div>
+                                    <span>结晶</span>
+                                </div>
+                                <div class="phase-marker" style="left: 100%;">
+                                    <div class="phase-dot glass"></div>
+                                    <span>玻璃</span>
+                                </div>
+                                <div class="phase-progress" id="phaseProgress" style="width: 0%;"></div>
+                            </div>
+                            <div class="phase-status" id="phaseStatus">
+                                状态: <span style="color: #ff6b6b;">液态</span> | 
+                                玻璃化: <span style="color: #48dbfb;" id="phaseGlassPercent">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="history-section">
+                    <h2>📜 历史快照</h2>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-history">暂无数据</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

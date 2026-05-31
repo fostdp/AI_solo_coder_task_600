@@ -1,0 +1,23 @@
+{
+  "name": "blast-furnace-slag-recovery",
+  "version": "1.0.0",
+  "description": "高炉渣余热回收模拟全栈应用",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.2.2",
+    "cors": "^2.8.6",
+    "express": "^4.22.2",
+    "sqlite3": "^6.0.1"
+  },
+  "keywords": [
+    "slag",
+    "heat-recovery",
+    "simulation"
+  ],
+  "author": "",
+  "license": "ISC"
+}
